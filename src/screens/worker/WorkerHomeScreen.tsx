@@ -35,6 +35,7 @@ export function WorkerHomeScreen() {
   const [tab, setTab] = useState<Tab>('tasks');
   const [floor, setFloor] = useState(worker?.floor ?? 'B1');
   const [zone, setZone] = useState(worker?.zone ?? 'Z-01');
+  const [panicNote, setPanicNote] = useState('');
 
   if (!worker) return null;
 
@@ -107,10 +108,16 @@ export function WorkerHomeScreen() {
             onAppend={text => void appendHandover(text)}
           />
         ) : null}
+        <Field
+          label="Panic note (message only, not document)"
+          value={panicNote}
+          onChangeText={setPanicNote}
+          placeholder="Need help at south stair"
+        />
         <PrimaryButton
-          label="Panic — alert foreman"
+          label="Panic — critical mesh message to foreman"
           tone="danger"
-          onPress={() => void sendPanic('Need immediate help')}
+          onPress={() => void sendPanic(panicNote)}
         />
         <GhostButton label="Sign out" onPress={signOut} />
       </ScrollView>

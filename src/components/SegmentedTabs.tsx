@@ -1,4 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 import { colors, radii, spacing } from '../theme/tokens';
 
 export function SegmentedTabs<T extends string>({
@@ -19,7 +23,10 @@ export function SegmentedTabs<T extends string>({
             key={tab.id}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            onPress={() => onChange(tab.id)}
+            onPress={() => {
+              LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+              onChange(tab.id);
+            }}
             style={[styles.tab, selected && styles.tabActive]}
           >
             <Text style={[styles.label, selected && styles.labelActive]}>{tab.label}</Text>

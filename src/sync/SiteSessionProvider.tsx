@@ -24,6 +24,7 @@ import type {
 import { emptySiteDocument } from '../domain/types';
 import { SITE_DOCUMENT_ID, DataStore } from '../mesh';
 import { useNearbyRoom } from '../mesh/useNearbyRoom';
+import type { PanicAlert } from '../domain/panic';
 import { SiteRepository } from './siteRepository';
 
 export type SiteMesh = ReturnType<typeof useNearbyRoom>;
@@ -36,6 +37,8 @@ type SiteSessionContextValue = {
   spaceId: string | null;
   ready: boolean;
   error: string;
+  panics: PanicAlert[];
+  dismissPanic: (id: string) => void;
   setWorkerPing: (floor: string, zone: string) => Promise<void>;
   updateTask: (taskId: string, record: TaskRecord) => Promise<void>;
   upsertTask: (taskId: string, status: TaskStatus, assignee: string) => Promise<void>;
@@ -60,12 +63,16 @@ export function SiteSessionProvider({
   profile,
   mesh,
   dataTick,
+  panics,
+  dismissPanic,
   onSignOut,
   children,
 }: {
   profile: UserProfile;
   mesh: SiteMesh;
   dataTick: number;
+  panics: PanicAlert[];
+  dismissPanic: (id: string) => void;
   onSignOut: () => void;
   children: ReactNode;
 }) {
@@ -281,11 +288,16 @@ export function SiteSessionProvider({
 
   const sendPanic = useCallback(
     async (note: string) => {
-      const payload = { t: 'panic', at: Date.now(), from: profile.displayName, note };
+      const payload = {
+        t: 'panic' as const,
+        at: Date.now(),
+        from: profile.displayName,
+        note: note.trim() || 'Emergency',
+      };
       if (profile.role === 'worker' && mesh.hostId) {
-        await mesh.send(mesh.hostId, payload);
+        await mesh.sendCritical(mesh.hostId, payload);
       } else {
-        await mesh.broadcast(payload);
+        await mesh.broadcastCritical(payload);
       }
     },
     [mesh, profile.displayName, profile.role],
@@ -307,6 +319,8 @@ export function SiteSessionProvider({
       spaceId,
       ready,
       error,
+      panics,
+      dismissPanic,
       setWorkerPing,
       updateTask,
       upsertTask,
@@ -330,6 +344,8 @@ export function SiteSessionProvider({
       spaceId,
       ready,
       error,
+      panics,
+      dismissPanic,
       setWorkerPing,
       updateTask,
       upsertTask,

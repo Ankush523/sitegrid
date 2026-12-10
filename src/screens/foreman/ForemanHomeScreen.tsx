@@ -6,7 +6,9 @@ import { MeshHeader } from '../../components/MeshHeader';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
 import { TaskBoard } from '../../components/TaskBoard';
 import { ToolsPanel } from '../../components/ToolsPanel';
+import { FloorPlan } from '../../components/FloorPlan';
 import { HazardsPanel } from '../../components/HazardsPanel';
+import { PanicBanner } from '../../components/PanicBanner';
 import { WorkersPanel } from '../../components/WorkersPanel';
 import { useSiteSession } from '../../sync/SiteSessionProvider';
 import { spacing } from '../../theme/tokens';
@@ -28,6 +30,8 @@ export function ForemanHomeScreen() {
     appendHandover,
     recordZoneEntry,
     seedDemoHazards,
+    panics,
+    dismissPanic,
     signOut,
   } = useSiteSession();
   const insets = useSafeAreaInsets();
@@ -42,6 +46,7 @@ export function ForemanHomeScreen() {
         meshLabel={meshLabel}
         ready={ready}
       />
+      <PanicBanner alerts={panics} onDismiss={dismissPanic} />
       <SegmentedTabs
         tabs={[
           { id: 'board', label: 'Tasks' },
@@ -68,6 +73,7 @@ export function ForemanHomeScreen() {
               <Text style={styles.stat}>Peers {mesh.peers.length}</Text>
               <Text style={styles.stat}>Workers {workerIds.length}</Text>
             </View>
+            <FloorPlan document={document} floor="B1" />
             <WorkersPanel document={document} title="All worker locations" />
           </>
         ) : null}

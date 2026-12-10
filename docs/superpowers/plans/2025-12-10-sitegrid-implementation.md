@@ -52,8 +52,8 @@ After each milestone is complete, **commit all work for that milestone** with a 
 
 ## M5 — Panic & polish
 
-- [ ] `sendMessage` panic to foreman
-- [ ] Floor plan visualization, motion, a11y pass
+- [x] `sendMessage` panic to foreman
+- [x] Floor plan visualization, motion, a11y pass
 
 ## M6 — Demo hardening
 
