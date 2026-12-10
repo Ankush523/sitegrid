@@ -10,10 +10,12 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { meshStatusLabel } from '../domain/selectors';
+import { DEMO_TASKS } from '../domain/demoSeed';
 import type {
   HandoverEntry,
   SiteDocument,
   TaskRecord,
+  TaskStatus,
   ToolRecord,
   UserProfile,
 } from '../domain/types';
@@ -34,6 +36,8 @@ type SiteSessionContextValue = {
   error: string;
   setWorkerPing: (floor: string, zone: string) => Promise<void>;
   updateTask: (taskId: string, record: TaskRecord) => Promise<void>;
+  upsertTask: (taskId: string, status: TaskStatus, assignee: string) => Promise<void>;
+  seedDemoTasks: () => Promise<void>;
   appendHandover: (text: string) => Promise<void>;
   updateTool: (tag: string, record: ToolRecord) => Promise<void>;
   sendPanic: (note: string) => Promise<void>;
@@ -160,6 +164,22 @@ export function SiteSessionProvider({
     [refresh, scheduleFlush],
   );
 
+  const upsertTask = useCallback(
+    async (taskId: string, status: TaskStatus, assignee: string) => {
+      await updateTask(taskId, { status, assignee });
+    },
+    [updateTask],
+  );
+
+  const seedDemoTasks = useCallback(async () => {
+    if (!repoRef.current) return;
+    for (const task of DEMO_TASKS) {
+      await repoRef.current.setTask(task.id, task.record);
+    }
+    scheduleFlush();
+    await refresh();
+  }, [refresh, scheduleFlush]);
+
   const appendHandover = useCallback(
     async (text: string) => {
       if (!repoRef.current) return;
@@ -216,6 +236,8 @@ export function SiteSessionProvider({
       error,
       setWorkerPing,
       updateTask,
+      upsertTask,
+      seedDemoTasks,
       appendHandover,
       updateTool,
       sendPanic,
@@ -231,6 +253,8 @@ export function SiteSessionProvider({
       error,
       setWorkerPing,
       updateTask,
+      upsertTask,
+      seedDemoTasks,
       appendHandover,
       updateTool,
       sendPanic,

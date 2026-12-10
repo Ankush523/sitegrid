@@ -1,85 +1,71 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MeshHeader } from '../../components/MeshHeader';
+import { SegmentedTabs } from '../../components/SegmentedTabs';
+import { TaskBoard } from '../../components/TaskBoard';
 import { WorkersPanel } from '../../components/WorkersPanel';
 import { useSiteSession } from '../../sync/SiteSessionProvider';
-import { colors, spacing } from '../../theme/tokens';
-import { Badge, GhostButton, Screen } from '../../ui/primitives';
+import { spacing } from '../../theme/tokens';
+import { GhostButton, Screen } from '../../ui/primitives';
+
+type Tab = 'board' | 'crew';
 
 export function ForemanHomeScreen() {
-  const { profile, document, meshLabel, ready, mesh, signOut } = useSiteSession();
+  const { profile, document, meshLabel, ready, mesh, upsertTask, seedDemoTasks, signOut } =
+    useSiteSession();
   const insets = useSafeAreaInsets();
-  const workerCount = Object.keys(document.workers).length;
-  const taskCount = Object.keys(document.tasks).length;
+  const [tab, setTab] = useState<Tab>('board');
+  const workerIds = Object.keys(document.workers);
 
   return (
     <Screen style={{ paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }}>
+      <MeshHeader
+        roleLabel="Foreman"
+        name={profile.displayName}
+        meshLabel={meshLabel}
+        ready={ready}
+      />
+      <SegmentedTabs
+        tabs={[
+          { id: 'board', label: 'Tasks' },
+          { id: 'crew', label: 'Crew' },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.heading}>Foreman · {profile.displayName}</Text>
-        <Badge label={meshLabel} tone={ready ? 'live' : 'warn'} />
-        <View style={styles.stats}>
-          <Stat label="Workers" value={String(workerCount)} />
-          <Stat label="Tasks" value={String(taskCount)} />
-          <Stat label="Peers" value={String(mesh.peers.length)} />
-        </View>
-        <Text style={styles.hint}>
-          Tasks, handover, tools, and hazards land in M2–M4. This board already shows live worker map
-          replication from the shared <Text style={styles.mono}>site</Text> document.
-        </Text>
-        <WorkersPanel document={document} title="All worker locations" />
+        {tab === 'board' ? (
+          <TaskBoard
+            document={document}
+            workerIds={workerIds}
+            onUpsert={(id, status, assignee) => void upsertTask(id, status, assignee)}
+            onSeedDemo={() => void seedDemoTasks()}
+          />
+        ) : (
+          <>
+            <View style={styles.stats}>
+              <Text style={styles.stat}>Peers {mesh.peers.length}</Text>
+              <Text style={styles.stat}>Workers {workerIds.length}</Text>
+            </View>
+            <WorkersPanel document={document} title="All worker locations" />
+          </>
+        )}
         <GhostButton label="Sign out" onPress={signOut} />
       </ScrollView>
     </Screen>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  heading: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '700',
-    marginBottom: spacing.sm,
-  },
   stats: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
+    gap: spacing.md,
     marginBottom: spacing.md,
   },
   stat: {
-    flex: 1,
-    backgroundColor: colors.surfaceRaised,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-  },
-  statValue: {
-    color: colors.amber,
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  statLabel: {
-    color: colors.textMuted,
-    fontSize: 12,
-    marginTop: 4,
-    textTransform: 'uppercase',
-  },
-  hint: {
-    color: colors.textMuted,
-    lineHeight: 20,
-    marginBottom: spacing.lg,
-  },
-  mono: {
     fontFamily: 'Menlo',
-    color: colors.text,
+    fontSize: 13,
+    color: '#8b98a8',
   },
 });

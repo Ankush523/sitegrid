@@ -36,9 +36,9 @@ After each milestone is complete, **commit all work for that milestone** with a 
 
 ## M2 — Tasks
 
-- [ ] Seed/demo tasks optional; foreman create/assign
-- [ ] Worker filtered task list; status updates
-- [ ] Foreman full board
+- [x] Seed/demo tasks optional; foreman create/assign
+- [x] Worker filtered task list; status updates
+- [x] Foreman full board
 
 ## M3 — Handover & tools
 

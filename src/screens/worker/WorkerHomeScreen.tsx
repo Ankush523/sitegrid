@@ -1,51 +1,75 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { nearestWorkers } from '../../domain/selectors';
+import { MeshHeader } from '../../components/MeshHeader';
+import { SegmentedTabs } from '../../components/SegmentedTabs';
+import { WorkerTaskList } from '../../components/WorkerTaskList';
 import { WorkersPanel } from '../../components/WorkersPanel';
 import { useSiteSession } from '../../sync/SiteSessionProvider';
 import { colors, spacing } from '../../theme/tokens';
 import { Badge, Field, GhostButton, PrimaryButton, Screen } from '../../ui/primitives';
-import { useState } from 'react';
+
+type Tab = 'tasks' | 'location';
 
 export function WorkerHomeScreen() {
-  const { profile, document, meshLabel, ready, setWorkerPing, signOut, sendPanic } = useSiteSession();
+  const {
+    profile,
+    document,
+    meshLabel,
+    ready,
+    setWorkerPing,
+    upsertTask,
+    signOut,
+    sendPanic,
+  } = useSiteSession();
   const insets = useSafeAreaInsets();
   const worker = profile.role === 'worker' ? profile : null;
+  const [tab, setTab] = useState<Tab>('tasks');
   const [floor, setFloor] = useState(worker?.floor ?? 'B1');
   const [zone, setZone] = useState(worker?.zone ?? 'Z-01');
 
-  const nearby =
-    worker &&
-    nearestWorkers(document, worker.workerId, worker.floor, worker.zone, 5);
+  if (!worker) return null;
 
   return (
     <Screen style={{ paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }}>
+      <MeshHeader
+        roleLabel="Worker"
+        name={profile.displayName}
+        meshLabel={meshLabel}
+        ready={ready}
+      />
+      <SegmentedTabs
+        tabs={[
+          { id: 'tasks', label: 'My tasks' },
+          { id: 'location', label: 'Location' },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.heading}>Worker · {profile.displayName}</Text>
-        <Badge label={meshLabel} tone={ready ? 'live' : 'warn'} />
-        <Text style={styles.section}>Your location ping</Text>
-        <Field label="Floor" value={floor} onChangeText={setFloor} />
-        <Field label="Zone" value={zone} onChangeText={setZone} />
-        <PrimaryButton
-          label="Update ping now"
-          onPress={() => void setWorkerPing(floor, zone)}
-          disabled={!ready}
-        />
-
-        {nearby && nearby.length > 0 ? (
+        {tab === 'tasks' ? (
+          <WorkerTaskList
+            document={document}
+            workerId={worker.workerId}
+            onStatus={(taskId, status) =>
+              void upsertTask(taskId, status, worker.workerId)
+            }
+          />
+        ) : (
           <>
-            <Text style={styles.section}>Nearest on {worker.floor}</Text>
-            {nearby.map(n => (
-              <Text key={n.id} style={styles.nearby}>
-                {n.record.zone} · {n.id.slice(-6)} ({n.distance === 0 ? 'same zone' : `Δ${n.distance}`})
-              </Text>
-            ))}
+            <Text style={styles.section}>Your location ping</Text>
+            <Field label="Floor" value={floor} onChangeText={setFloor} />
+            <Field label="Zone" value={zone} onChangeText={setZone} />
+            <PrimaryButton
+              label="Update ping now"
+              onPress={() => void setWorkerPing(floor, zone)}
+              disabled={!ready}
+            />
+            <Badge label={`You · ${worker.workerId.slice(-6)}`} tone="live" />
+            <Text style={styles.section}>Crew map (read-only)</Text>
+            <WorkersPanel document={document} highlightId={worker.workerId} />
           </>
-        ) : null}
-
-        <Text style={styles.section}>Crew locations (read-only)</Text>
-        <WorkersPanel document={document} highlightId={worker?.workerId} />
-
+        )}
         <PrimaryButton
           label="Panic — alert foreman"
           tone="danger"
@@ -58,12 +82,6 @@ export function WorkerHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  heading: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '700',
-    marginBottom: spacing.sm,
-  },
   section: {
     color: colors.textMuted,
     textTransform: 'uppercase',
@@ -71,11 +89,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
-  },
-  nearby: {
-    color: colors.text,
-    marginBottom: 6,
-    fontFamily: 'Menlo',
-    fontSize: 13,
   },
 });
