@@ -1,19 +1,32 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HandoverPanel } from '../../components/HandoverPanel';
 import { MeshHeader } from '../../components/MeshHeader';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
 import { TaskBoard } from '../../components/TaskBoard';
+import { ToolsPanel } from '../../components/ToolsPanel';
 import { WorkersPanel } from '../../components/WorkersPanel';
 import { useSiteSession } from '../../sync/SiteSessionProvider';
 import { spacing } from '../../theme/tokens';
 import { GhostButton, Screen } from '../../ui/primitives';
 
-type Tab = 'board' | 'crew';
+type Tab = 'board' | 'crew' | 'handover' | 'tools';
 
 export function ForemanHomeScreen() {
-  const { profile, document, meshLabel, ready, mesh, upsertTask, seedDemoTasks, signOut } =
-    useSiteSession();
+  const {
+    profile,
+    document,
+    meshLabel,
+    ready,
+    mesh,
+    upsertTask,
+    seedDemoTasks,
+    seedDemoTools,
+    registerTool,
+    appendHandover,
+    signOut,
+  } = useSiteSession();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('board');
   const workerIds = Object.keys(document.workers);
@@ -30,6 +43,8 @@ export function ForemanHomeScreen() {
         tabs={[
           { id: 'board', label: 'Tasks' },
           { id: 'crew', label: 'Crew' },
+          { id: 'handover', label: 'Handover' },
+          { id: 'tools', label: 'Tools' },
         ]}
         active={tab}
         onChange={setTab}
@@ -42,7 +57,8 @@ export function ForemanHomeScreen() {
             onUpsert={(id, status, assignee) => void upsertTask(id, status, assignee)}
             onSeedDemo={() => void seedDemoTasks()}
           />
-        ) : (
+        ) : null}
+        {tab === 'crew' ? (
           <>
             <View style={styles.stats}>
               <Text style={styles.stat}>Peers {mesh.peers.length}</Text>
@@ -50,7 +66,23 @@ export function ForemanHomeScreen() {
             </View>
             <WorkersPanel document={document} title="All worker locations" />
           </>
-        )}
+        ) : null}
+        {tab === 'handover' ? (
+          <HandoverPanel
+            entries={document.handover}
+            onAppend={text => void appendHandover(text)}
+          />
+        ) : null}
+        {tab === 'tools' ? (
+          <ToolsPanel
+            document={document}
+            foremanView
+            onCheckout={() => {}}
+            onCheckin={() => {}}
+            onSeedDemo={() => void seedDemoTools()}
+            onRegister={t => void registerTool(t)}
+          />
+        ) : null}
         <GhostButton label="Sign out" onPress={signOut} />
       </ScrollView>
     </Screen>

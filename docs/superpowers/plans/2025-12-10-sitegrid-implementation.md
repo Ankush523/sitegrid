@@ -42,8 +42,8 @@ After each milestone is complete, **commit all work for that milestone** with a 
 
 ## M3 — Handover & tools
 
-- [ ] Handover append + shared list UI
-- [ ] Tool checkout/check-in on `tools` map
+- [x] Handover append + shared list UI
+- [x] Tool checkout/check-in on `tools` map
 
 ## M4 — Hazards & nearest
 

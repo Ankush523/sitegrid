@@ -11,6 +11,7 @@ import {
 import { AppState } from 'react-native';
 import { meshStatusLabel } from '../domain/selectors';
 import { DEMO_TASKS } from '../domain/demoSeed';
+import { DEMO_TOOL_TAGS } from '../domain/demoTools';
 import type {
   HandoverEntry,
   SiteDocument,
@@ -38,6 +39,10 @@ type SiteSessionContextValue = {
   updateTask: (taskId: string, record: TaskRecord) => Promise<void>;
   upsertTask: (taskId: string, status: TaskStatus, assignee: string) => Promise<void>;
   seedDemoTasks: () => Promise<void>;
+  seedDemoTools: () => Promise<void>;
+  checkoutTool: (tag: string) => Promise<void>;
+  checkinTool: (tag: string) => Promise<void>;
+  registerTool: (tag: string) => Promise<void>;
   appendHandover: (text: string) => Promise<void>;
   updateTool: (tag: string, record: ToolRecord) => Promise<void>;
   sendPanic: (note: string) => Promise<void>;
@@ -180,6 +185,52 @@ export function SiteSessionProvider({
     await refresh();
   }, [refresh, scheduleFlush]);
 
+  const seedDemoTools = useCallback(async () => {
+    if (!repoRef.current) return;
+    for (const tool of DEMO_TOOL_TAGS) {
+      await repoRef.current.setTool(tool.tag, tool.record);
+    }
+    scheduleFlush();
+    await refresh();
+  }, [refresh, scheduleFlush]);
+
+  const updateTool = useCallback(
+    async (tag: string, record: ToolRecord) => {
+      if (!repoRef.current) return;
+      await repoRef.current.setTool(tag, record);
+      scheduleFlush();
+      await refresh();
+    },
+    [refresh, scheduleFlush],
+  );
+
+  const checkoutTool = useCallback(
+    async (tag: string) => {
+      if (profile.role !== 'worker' || !repoRef.current) return;
+      await updateTool(tag, { holder: profile.workerId, checkedOutAt: Date.now() });
+    },
+    [profile, updateTool],
+  );
+
+  const checkinTool = useCallback(
+    async (tag: string) => {
+      if (!repoRef.current) return;
+      const existing = document.tools[tag];
+      if (profile.role === 'worker' && existing?.holder !== profile.workerId) return;
+      await updateTool(tag, { holder: null, checkedOutAt: null });
+    },
+    [document.tools, profile, updateTool],
+  );
+
+  const registerTool = useCallback(
+    async (tag: string) => {
+      const id = tag.trim();
+      if (!id) return;
+      await updateTool(id, { holder: null, checkedOutAt: null });
+    },
+    [updateTool],
+  );
+
   const appendHandover = useCallback(
     async (text: string) => {
       if (!repoRef.current) return;
@@ -194,16 +245,6 @@ export function SiteSessionProvider({
       await refresh();
     },
     [profile.displayName, refresh, scheduleFlush],
-  );
-
-  const updateTool = useCallback(
-    async (tag: string, record: ToolRecord) => {
-      if (!repoRef.current) return;
-      await repoRef.current.setTool(tag, record);
-      scheduleFlush();
-      await refresh();
-    },
-    [refresh, scheduleFlush],
   );
 
   const sendPanic = useCallback(
@@ -238,6 +279,10 @@ export function SiteSessionProvider({
       updateTask,
       upsertTask,
       seedDemoTasks,
+      seedDemoTools,
+      checkoutTool,
+      checkinTool,
+      registerTool,
       appendHandover,
       updateTool,
       sendPanic,
@@ -255,6 +300,10 @@ export function SiteSessionProvider({
       updateTask,
       upsertTask,
       seedDemoTasks,
+      seedDemoTools,
+      checkoutTool,
+      checkinTool,
+      registerTool,
       appendHandover,
       updateTool,
       sendPanic,

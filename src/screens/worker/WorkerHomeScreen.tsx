@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HandoverPanel } from '../../components/HandoverPanel';
 import { MeshHeader } from '../../components/MeshHeader';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
+import { ToolsPanel } from '../../components/ToolsPanel';
 import { WorkerTaskList } from '../../components/WorkerTaskList';
 import { WorkersPanel } from '../../components/WorkersPanel';
 import { useSiteSession } from '../../sync/SiteSessionProvider';
 import { colors, spacing } from '../../theme/tokens';
 import { Badge, Field, GhostButton, PrimaryButton, Screen } from '../../ui/primitives';
 
-type Tab = 'tasks' | 'location';
+type Tab = 'tasks' | 'location' | 'tools' | 'handover';
 
 export function WorkerHomeScreen() {
   const {
@@ -19,6 +21,9 @@ export function WorkerHomeScreen() {
     ready,
     setWorkerPing,
     upsertTask,
+    checkoutTool,
+    checkinTool,
+    appendHandover,
     signOut,
     sendPanic,
   } = useSiteSession();
@@ -40,8 +45,10 @@ export function WorkerHomeScreen() {
       />
       <SegmentedTabs
         tabs={[
-          { id: 'tasks', label: 'My tasks' },
+          { id: 'tasks', label: 'Tasks' },
           { id: 'location', label: 'Location' },
+          { id: 'tools', label: 'Tools' },
+          { id: 'handover', label: 'Handover' },
         ]}
         active={tab}
         onChange={setTab}
@@ -55,7 +62,8 @@ export function WorkerHomeScreen() {
               void upsertTask(taskId, status, worker.workerId)
             }
           />
-        ) : (
+        ) : null}
+        {tab === 'location' ? (
           <>
             <Text style={styles.section}>Your location ping</Text>
             <Field label="Floor" value={floor} onChangeText={setFloor} />
@@ -69,7 +77,21 @@ export function WorkerHomeScreen() {
             <Text style={styles.section}>Crew map (read-only)</Text>
             <WorkersPanel document={document} highlightId={worker.workerId} />
           </>
-        )}
+        ) : null}
+        {tab === 'tools' ? (
+          <ToolsPanel
+            document={document}
+            workerId={worker.workerId}
+            onCheckout={t => void checkoutTool(t)}
+            onCheckin={t => void checkinTool(t)}
+          />
+        ) : null}
+        {tab === 'handover' ? (
+          <HandoverPanel
+            entries={document.handover}
+            onAppend={text => void appendHandover(text)}
+          />
+        ) : null}
         <PrimaryButton
           label="Panic — alert foreman"
           tone="danger"
