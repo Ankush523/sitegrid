@@ -47,8 +47,8 @@ After each milestone is complete, **commit all work for that milestone** with a 
 
 ## M4 — Hazards & nearest
 
-- [ ] Hazard zone entries from floor/zone
-- [ ] Five nearest coworkers selector + UI
+- [x] Hazard zone entries from floor/zone
+- [x] Five nearest coworkers selector + UI
 
 ## M5 — Panic & polish
 

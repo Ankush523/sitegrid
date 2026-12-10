@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { meshStatusLabel } from '../domain/selectors';
+import { HAZARD_ZONES } from '../domain/siteLayout';
 import { DEMO_TASKS } from '../domain/demoSeed';
 import { DEMO_TOOL_TAGS } from '../domain/demoTools';
 import type {
@@ -44,6 +45,8 @@ type SiteSessionContextValue = {
   checkinTool: (tag: string) => Promise<void>;
   registerTool: (tag: string) => Promise<void>;
   appendHandover: (text: string) => Promise<void>;
+  recordZoneEntry: (zoneId: string) => Promise<void>;
+  seedDemoHazards: () => Promise<void>;
   updateTool: (tag: string, record: ToolRecord) => Promise<void>;
   sendPanic: (note: string) => Promise<void>;
   signOut: () => void;
@@ -145,6 +148,29 @@ export function SiteSessionProvider({
     return () => sub.remove();
   }, [refresh]);
 
+  const recordZoneEntry = useCallback(
+    async (zoneId: string) => {
+      if (!repoRef.current) return;
+      const worker =
+        profile.role === 'worker' ? profile.workerId : profile.displayName;
+      await repoRef.current.setHazard(zoneId, {
+        lastEntryEvent: { at: Date.now(), worker },
+      });
+      scheduleFlush();
+      await refresh();
+    },
+    [profile, refresh, scheduleFlush],
+  );
+
+  const seedDemoHazards = useCallback(async () => {
+    if (!repoRef.current) return;
+    for (const zone of HAZARD_ZONES) {
+      await repoRef.current.setHazard(zone.id, { lastEntryEvent: null });
+    }
+    scheduleFlush();
+    await refresh();
+  }, [refresh, scheduleFlush]);
+
   const setWorkerPing = useCallback(
     async (floor: string, zone: string) => {
       if (profile.role !== 'worker' || !repoRef.current) return;
@@ -153,6 +179,12 @@ export function SiteSessionProvider({
         zone,
         lastPing: Date.now(),
       });
+      const marked = HAZARD_ZONES.find(z => z.floor === floor && z.zone === zone);
+      if (marked) {
+        await repoRef.current.setHazard(marked.id, {
+          lastEntryEvent: { at: Date.now(), worker: profile.workerId },
+        });
+      }
       scheduleFlush();
       await refresh();
     },
@@ -284,6 +316,8 @@ export function SiteSessionProvider({
       checkinTool,
       registerTool,
       appendHandover,
+      recordZoneEntry,
+      seedDemoHazards,
       updateTool,
       sendPanic,
       signOut,
@@ -305,6 +339,8 @@ export function SiteSessionProvider({
       checkinTool,
       registerTool,
       appendHandover,
+      recordZoneEntry,
+      seedDemoHazards,
       updateTool,
       sendPanic,
       signOut,

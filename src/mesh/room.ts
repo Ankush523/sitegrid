@@ -172,6 +172,19 @@ export class NearbyRoom {
     await this.sendEnvelope(peerId, { t: 'app', d: data });
   };
 
+  /** Panic / incident nudge — SDK critical priority, not document state. */
+  sendCritical = async (peerId: string, data: unknown): Promise<void> => {
+    const content = encodeEnvelope({ t: 'app', d: data }, MAX_MESSAGE_BYTES);
+    await this.sendRaw(peerId, content, MessagePriority.Critical);
+  };
+
+  broadcastCritical = async (data: unknown): Promise<void> => {
+    const content = encodeEnvelope({ t: 'app', d: data }, MAX_MESSAGE_BYTES);
+    await Promise.all(
+      this.snapshot.peers.map(peer => this.sendRaw(peer.id, content, MessagePriority.Critical)),
+    );
+  };
+
   /** Sends `data` to every connected peer: the host to all members, a member to its host. */
   broadcast = async (data: unknown): Promise<void> => {
     const content = encodeEnvelope({ t: 'app', d: data }, MAX_MESSAGE_BYTES);
@@ -535,11 +548,15 @@ export class NearbyRoom {
     await this.sendRaw(peerId, encodeEnvelope(envelope, MAX_MESSAGE_BYTES));
   }
 
-  private async sendRaw(peerId: string, content: string) {
+  private async sendRaw(
+    peerId: string,
+    content: string,
+    priority: MessagePriority = MessagePriority.High,
+  ) {
     const p = this.protocol;
     if (!p) throw new Error('The room is not running.');
     // Queued by the SDK until the encrypted session is ready, then retried until acknowledged.
-    await p.sendMessage({ recipient: peerId, content, priority: MessagePriority.High });
+    await p.sendMessage({ recipient: peerId, content, priority });
   }
 
   // -------------------------------------------------------------------- peers

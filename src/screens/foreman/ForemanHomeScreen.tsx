@@ -6,12 +6,13 @@ import { MeshHeader } from '../../components/MeshHeader';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
 import { TaskBoard } from '../../components/TaskBoard';
 import { ToolsPanel } from '../../components/ToolsPanel';
+import { HazardsPanel } from '../../components/HazardsPanel';
 import { WorkersPanel } from '../../components/WorkersPanel';
 import { useSiteSession } from '../../sync/SiteSessionProvider';
 import { spacing } from '../../theme/tokens';
 import { GhostButton, Screen } from '../../ui/primitives';
 
-type Tab = 'board' | 'crew' | 'handover' | 'tools';
+type Tab = 'board' | 'crew' | 'hazards' | 'handover' | 'tools';
 
 export function ForemanHomeScreen() {
   const {
@@ -25,6 +26,8 @@ export function ForemanHomeScreen() {
     seedDemoTools,
     registerTool,
     appendHandover,
+    recordZoneEntry,
+    seedDemoHazards,
     signOut,
   } = useSiteSession();
   const insets = useSafeAreaInsets();
@@ -43,6 +46,7 @@ export function ForemanHomeScreen() {
         tabs={[
           { id: 'board', label: 'Tasks' },
           { id: 'crew', label: 'Crew' },
+          { id: 'hazards', label: 'Hazards' },
           { id: 'handover', label: 'Handover' },
           { id: 'tools', label: 'Tools' },
         ]}
@@ -66,6 +70,14 @@ export function ForemanHomeScreen() {
             </View>
             <WorkersPanel document={document} title="All worker locations" />
           </>
+        ) : null}
+        {tab === 'hazards' ? (
+          <HazardsPanel
+            document={document}
+            foremanView
+            onZoneEntry={z => void recordZoneEntry(z)}
+            onSeedZones={() => void seedDemoHazards()}
+          />
         ) : null}
         {tab === 'handover' ? (
           <HandoverPanel

@@ -6,6 +6,8 @@ import { MeshHeader } from '../../components/MeshHeader';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
 import { ToolsPanel } from '../../components/ToolsPanel';
 import { WorkerTaskList } from '../../components/WorkerTaskList';
+import { HazardsPanel } from '../../components/HazardsPanel';
+import { NearestWorkersCard } from '../../components/NearestWorkersCard';
 import { WorkersPanel } from '../../components/WorkersPanel';
 import { useSiteSession } from '../../sync/SiteSessionProvider';
 import { colors, spacing } from '../../theme/tokens';
@@ -24,6 +26,7 @@ export function WorkerHomeScreen() {
     checkoutTool,
     checkinTool,
     appendHandover,
+    recordZoneEntry,
     signOut,
     sendPanic,
   } = useSiteSession();
@@ -74,6 +77,18 @@ export function WorkerHomeScreen() {
               disabled={!ready}
             />
             <Badge label={`You · ${worker.workerId.slice(-6)}`} tone="live" />
+            <NearestWorkersCard
+              document={document}
+              workerId={worker.workerId}
+              floor={floor}
+              zone={zone}
+            />
+            <Text style={styles.section}>Nearby hazards</Text>
+            <HazardsPanel
+              document={document}
+              floor={floor}
+              onZoneEntry={z => void recordZoneEntry(z)}
+            />
             <Text style={styles.section}>Crew map (read-only)</Text>
             <WorkersPanel document={document} highlightId={worker.workerId} />
           </>

@@ -45,6 +45,11 @@ export function nearestWorkers(
     .slice(0, limit);
 }
 
+export function hazardsForFloor(doc: SiteDocument, floor: string) {
+  const f = floor.trim();
+  return Object.entries(doc.hazards).filter(([zoneId]) => zoneId.startsWith(`${f}-`) || zoneId.includes(f));
+}
+
 export function meshStatusLabel(connected: boolean, peerCount: number): string {
   if (!connected) return 'Offline — not in mesh';
   if (peerCount === 0) return 'Mesh — waiting for peers';
