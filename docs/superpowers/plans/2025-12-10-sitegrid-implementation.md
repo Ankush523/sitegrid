@@ -57,5 +57,5 @@ After each milestone is complete, **commit all work for that milestone** with a 
 
 ## M6 — Demo hardening
 
-- [ ] Three-device demo script in README
-- [ ] iOS pods script; typecheck in CI
+- [x] Three-device demo script in README
+- [x] iOS pods script; typecheck in CI
